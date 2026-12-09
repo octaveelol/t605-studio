@@ -1,9 +1,12 @@
 [Desktop Entry]
 Type=Application
 Name=Studio T605
+Name[fr]=Studio T605
 Comment=Configure T605 tablet and pen shortcuts
+GenericName=Tablet button configurator
+GenericName[fr]=Configuration des boutons de tablette
 Comment[fr]=Configurer les boutons de la tablette et du stylet T605
 Exec=t605-studio
-Icon=input-tablet
+Icon=io.github.octaveelol.T605Studio
 Terminal=false
 Categories=Settings;HardwareSettings;

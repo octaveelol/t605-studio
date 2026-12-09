@@ -13,7 +13,7 @@ See the [Linux installation guide](INSTALL.md) for the portable release and dist
 Download the Debian package from [Releases](https://github.com/octaveelol/t605-studio/releases/latest), then run this command from your downloads folder:
 
 ```sh
-sudo apt install ./t605-studio_1.2.0_all.deb
+sudo apt install ./t605-studio_1.3.0_all.deb
 ```
 
 Connect the tablet and open **Studio T605** from your application menu. Select an action or type a shortcut such as `Control_L + s`, then click **Apply to tablet**. Enable automatic activation to reload the profile when the tablet connects.

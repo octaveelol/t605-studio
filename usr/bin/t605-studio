@@ -92,7 +92,7 @@ def main():
         field.set(originals[keys])
         field.pack(fill="x")
         fields[keys]=field
-    auto=tk.BooleanVar(value=True)
+    auto=tk.BooleanVar(value=cfg.get("autoload",{}).get(DEVICE)==PROFILE)
     ttk.Checkbutton(frame,text=tr('Activate whenever the tablet connects'),variable=auto).grid(row=8,columnspan=2,sticky="w",pady=8)
     status=tk.StringVar(value=tr('Loaded profile: ')+(source.stem if source.exists() else tr('default settings')))
     def apply():
