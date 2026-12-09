@@ -4,12 +4,16 @@
 
 Configure the six tablet buttons and two pen buttons on the SZ PENG YI T605 USB drawing tablet. Studio T605 uses Input Remapper 2.x and includes shortcuts for drawing, zoom and video playback.
 
+## Other Linux distributions
+
+See the [Linux installation guide](INSTALL.md) for the portable release and distribution-specific dependencies.
+
 ## Install on Debian or Ubuntu
 
 Download the Debian package from [Releases](https://github.com/octaveelol/t605-studio/releases/latest), then run this command from your downloads folder:
 
 ```sh
-sudo apt install ./t605-studio_1.1.0_all.deb
+sudo apt install ./t605-studio_1.2.0_all.deb
 ```
 
 Connect the tablet and open **Studio T605** from your application menu. Select an action or type a shortcut such as `Control_L + s`, then click **Apply to tablet**. Enable automatic activation to reload the profile when the tablet connects.
