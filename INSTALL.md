@@ -29,7 +29,7 @@ sudo sv up input-remapper
 
 ### Debian, Ubuntu and Mint
 
-Install the .deb from [Releases](https://github.com/octaveelol/t605-studio/releases/latest) using `sudo apt install ./t605-studio_1.3.0_all.deb` in the download directory. This installs the application and its dependencies together.
+Install the .deb from [Releases](https://github.com/octaveelol/t605-studio/releases/latest) using `sudo apt install ./t605-studio_1.3.1_all.deb` in the download directory. This installs the application and its dependencies together.
 
 ### Other distributions and immutable desktops
 
@@ -37,7 +37,7 @@ Install Python 3 with Tk and the GLib command-line utilities through your distri
 
 ### Install the portable archive
 
-Download [studio-t605-linux.tar.gz](https://github.com/octaveelol/t605-studio/releases/download/v1.3.0/studio-t605-linux.tar.gz). In the download directory run:
+Download [studio-t605-linux.tar.gz](https://github.com/octaveelol/t605-studio/releases/download/v1.3.1/studio-t605-linux.tar.gz). In the download directory run:
 
 ```sh
 tar -xzf studio-t605-linux.tar.gz

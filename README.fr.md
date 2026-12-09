@@ -9,7 +9,7 @@ Application graphique en anglais et en français pour configurer les six boutons
 Téléchargez le paquet depuis les [versions publiées](https://github.com/octaveelol/t605-studio/releases), puis lancez depuis le dossier de téléchargement :
 
 ```sh
-sudo apt install ./t605-studio_1.3.0_all.deb
+sudo apt install ./t605-studio_1.3.1_all.deb
 ```
 
 Branchez la T605 et ouvrez **Studio T605** depuis le menu des applications. Choisissez une action ou saisissez un raccourci comme `Control_L + s`, puis cliquez sur **Appliquer à la tablette**. Le profil créé s’appelle **Studio T605**. La case de chargement automatique permet de le réactiver à la prochaine connexion.

@@ -51,7 +51,8 @@ def write(path, data):
 
 def service(method, *args):
     cmd = ["gdbus","call","--system","--dest",BUS,"--object-path","/inputremapper/Control",
-           "--method",BUS+"."+method,*args]
+           "--method",BUS+"."+method,
+           *(json.dumps(arg, ensure_ascii=False) for arg in args)]
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=6)
     if p.returncode:
         raise RuntimeError(p.stderr.strip())
@@ -113,6 +114,7 @@ def main():
                                    target_uinput="keyboard",output_symbol=symbol))
             output.extend(r for r in rules if signature(r) not in fields)
             settings=read(CONFIG,{"version":"2.2.0","autoload":{}})
+            write(CONFIG,settings)
             write(DIR/(PROFILE+".json"),output)
             service("set_config_dir",str(ROOT))
             if "true" not in service("start_injecting",DEVICE,PROFILE):

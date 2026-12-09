@@ -20,13 +20,13 @@ jobs:
       - name: Validate Python syntax and Debian package
         run: |
           python3 -m py_compile usr/bin/t605-studio
-          dpkg-deb --info dist/t605-studio_1.3.0_all.deb
-          dpkg-deb --contents dist/t605-studio_1.3.0_all.deb
+          dpkg-deb --info dist/t605-studio_1.3.1_all.deb
+          dpkg-deb --contents dist/t605-studio_1.3.1_all.deb
           appstreamcli validate usr/share/metainfo/io.github.octaveelol.T605Studio.metainfo.xml
       - name: Upload packages
         uses: actions/upload-artifact@v4
         with:
           name: studio-t605-linux
           path: |
-            dist/t605-studio_1.3.0_all.deb
+            dist/t605-studio_1.3.1_all.deb
             dist/studio-t605-linux.tar.gz

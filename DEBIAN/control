@@ -1,5 +1,5 @@
 Package: t605-studio
-Version: 1.3.0
+Version: 1.3.1
 Architecture: all
 Maintainer: Studio T605 <maintainer@localhost>
 Depends: python3, python3-tk, libglib2.0-bin, input-remapper (>= 2.0), input-remapper (<< 3)
