@@ -15,4 +15,4 @@ portable:
 .PHONY: check
 check:
 	python3 -m py_compile usr/bin/t605-studio
-	dpkg-deb --root-owner-group --build dist/package dist/t605-studio_1.3.1_all.deb
+	dpkg-deb --root-owner-group --build dist/package dist/t605-studio_2.0.0_all.deb

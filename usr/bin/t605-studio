@@ -3,17 +3,13 @@ import json
 import os
 import subprocess
 import tempfile
-import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import ttk, messagebox
 
-DEVICE = "SZ PENG YI LTD.  [T605] Driver Inside Tablet"
-ROOT = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home()/".config")/"input-remapper-2"
-DIR = ROOT/"presets"/DEVICE
-PROFILE = "Studio T605"
-CONFIG = ROOT/"config.json"
-PREFERENCE = ROOT.parent/"t605-studio"/"language.json"
+ROOT = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home()/".config")/"t605-studio"
+CONFIG = ROOT/"buttons.json"
+PREFERENCE = ROOT/"language.json"
 system_language = next((os.environ[k] for k in ("LANGUAGE","LC_ALL","LC_MESSAGES","LANG") if os.environ.get(k)), "en")
 language = "fr" if system_language.lower().startswith("fr") else "en"
 if PREFERENCE.exists():
@@ -38,8 +34,6 @@ ACTIONS = {tr('Zoom out'):"Control_L + KP_Subtract", tr('Zoom in'):"Control_L + 
            tr('Exit fullscreen'):"Escape", tr('Fullscreen'):"f", tr('Seek backward'):"Left",
            tr('Seek forward'):"Right", tr('Undo'):"Control_L + z", tr('Zero'):"KEY_KP0",
            tr('Play / pause'):"space", tr('Copy'):"Control_L + c", tr('Paste'):"Control_L + v"}
-BUS = "inputremapper.Control"
-
 def read(path, fallback):
     return json.loads(path.read_text()) if path.exists() else fallback
 
@@ -49,24 +43,12 @@ def write(path, data):
         json.dump(data, out, ensure_ascii=False, indent=2)
     os.replace(out.name, path)
 
-def service(method, *args):
-    cmd = ["gdbus","call","--system","--dest",BUS,"--object-path","/inputremapper/Control",
-           "--method",BUS+"."+method,
-           *(json.dumps(arg, ensure_ascii=False) for arg in args)]
-    p = subprocess.run(cmd, capture_output=True, text=True, timeout=6)
-    if p.returncode:
-        raise RuntimeError(p.stderr.strip())
-    return p.stdout.strip()
-
-def signature(rule):
-    combo = rule.get("input_combination", [])
-    return tuple(i.get("code") for i in combo) if all(i.get("type")==1 for i in combo) else ()
-
-def action(rule, default):
-    if rule.get("output_code")==82:
-        return tr('Zero')
-    value = rule.get("output_symbol")
-    return next((k for k,v in ACTIONS.items() if v==value), value or default)
+def native_shortcut(symbol, azerty):
+    aliases = {"Control_L":"C", "Shift_L":"S", "Alt_L":"A", "Super_L":"M",
+               "KP_Subtract":"kpminus", "KP_Add":"kpplus", "KEY_KP0":"kp0", "Escape":"esc"}
+    if azerty:
+        aliases.update({"z":"w", "w":"z", "a":"q", "q":"a"})
+    return "-".join(aliases.get(k.strip(), k.strip().lower()) for k in symbol.split("+"))
 
 def main():
     window = tk.Tk()
@@ -75,64 +57,33 @@ def main():
     frame = ttk.Frame(window, padding=22)
     frame.grid(sticky="nsew")
     cfg = read(CONFIG, {})
-    name = cfg.get("autoload", {}).get(DEVICE, PROFILE)
-    source = DIR/(Path(name).name+".json")
-    rules = read(source, [])
-    initial = {signature(r): r for r in rules}
     ttk.Label(frame,text="Studio T605",font=("Sans",21,"bold")).grid(row=0,columnspan=2,sticky="w")
     ttk.Label(frame,text=tr('Choose an action or enter a shortcut, such as Control_L + s.')).grid(row=1,columnspan=2,sticky="w",pady=(4,12))
     fields = {}
-    originals = {}
+    saved = cfg.get("buttons", {})
     for idx,(label,keys,default) in enumerate(BUTTONS):
         if idx in (0,6):
             ttk.Label(frame,text=tr('TABLET') if idx==0 else tr('PEN'),font=("Sans",10,"bold")).grid(row=2 if idx==0 else 6,columnspan=2,sticky="w",pady=(10,2))
         box = ttk.LabelFrame(frame,text=label,padding=7)
         box.grid(row=3+idx//2+(idx>=6),column=idx%2,sticky="ew",padx=3,pady=3)
         field = ttk.Combobox(box,values=list(ACTIONS),width=30)
-        originals[keys] = action(initial.get(keys,{}),default)
-        field.set(originals[keys])
+        symbol = saved.get(str(idx), ACTIONS[default])
+        field.set(next((label for label, code in ACTIONS.items() if code == symbol), symbol))
         field.pack(fill="x")
         fields[keys]=field
-    auto=tk.BooleanVar(value=cfg.get("autoload",{}).get(DEVICE)==PROFILE)
-    ttk.Checkbutton(frame,text=tr('Activate whenever the tablet connects'),variable=auto).grid(row=8,columnspan=2,sticky="w",pady=8)
-    status=tk.StringVar(value=tr('Loaded profile: ')+(source.stem if source.exists() else tr('default settings')))
+    azerty=tk.BooleanVar(value=cfg.get("azerty",language=="fr"))
+    ttk.Checkbutton(frame,text="AZERTY (A/Q, Z/W)",variable=azerty).grid(row=8,columnspan=2,sticky="w")
+    status=tk.StringVar()
     def apply():
-        output=[]
         try:
-            for keys,field in sorted(fields.items(),key=lambda item:-len(item[0])):
-                value=field.get().strip()
-                if not value:
-                    raise ValueError(tr('Choose a shortcut for every button.'))
-                if value==originals[keys] and keys in initial:
-                    output.append(initial[keys])
-                    continue
-                symbol=ACTIONS.get(value,value)
-                import re
-                if not re.fullmatch(r"[A-Za-z0-9_]+(?: *\+ *[A-Za-z0-9_]+)*",symbol):
-                    raise ValueError(tr('Enter key names separated by +.'))
-                output.append(dict(input_combination=[dict(type=1,code=k) for k in keys],
-                                   target_uinput="keyboard",output_symbol=symbol))
-            output.extend(r for r in rules if signature(r) not in fields)
-            settings=read(CONFIG,{"version":"2.2.0","autoload":{}})
-            write(CONFIG,settings)
-            write(DIR/(PROFILE+".json"),output)
-            service("set_config_dir",str(ROOT))
-            if "true" not in service("start_injecting",DEVICE,PROFILE):
-                raise RuntimeError(tr('Connect the T605 and check the Input Remapper service.'))
-            for _ in range(12):
-                if "'RUNNING'" in service("get_state",DEVICE):
-                    break
-                time.sleep(.15)
-            else:
-                raise RuntimeError(tr('The service could not activate the profile. Check the key names.'))
-            entries=settings.setdefault("autoload",{})
-            if auto.get():
-                entries[DEVICE]=PROFILE
-            else:
-                entries.pop(DEVICE,None)
-            write(CONFIG,settings)
-            service("set_config_dir",str(ROOT))
-            status.set(tr('Profile active on the T605.'))
+            symbols = [ACTIONS.get(f.get().strip(), f.get().strip()) for f in fields.values()]
+            args = [native_shortcut(s, azerty.get()) for s in symbols]
+            command = ["/usr/bin/pkexec", "/usr/libexec/t605-apply", *args]
+            result = subprocess.run(command, capture_output=True, text=True)
+            if result.returncode:
+                raise RuntimeError(result.stderr.strip() or tr("Check your configuration."))
+            write(CONFIG, {"buttons":dict(enumerate(symbols)), "azerty":azerty.get()})
+            status.set(tr("Profile active on the T605."))
         except Exception as exc:
             status.set(tr('Check your configuration.'))
             messagebox.showerror("Studio T605",str(exc),parent=window)

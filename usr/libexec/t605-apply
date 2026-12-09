@@ -1,0 +1,28 @@
+#!/usr/bin/python3 -I
+"""Install only the T605 keyboard mappings, after system authentication."""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+KEYD = next((p for p in ("/usr/bin/keyd.rvaiya", "/usr/bin/keyd", "/usr/local/bin/keyd") if Path(p).is_file()), None)
+if not KEYD:
+    sys.exit("Install keyd first.")
+values = sys.argv[1:]
+keys = set(subprocess.check_output([KEYD, "list-keys"], text=True).split())
+if len(values) != 8 or any(not re.fullmatch(r"(?:[CSAM]-){0,4}[a-z0-9]+", v) or v.split("-")[-1] not in keys for v in values):
+    sys.exit("Expected eight valid keyd keyboard shortcuts.")
+sections = {"main": [], "control": [], "control+shift": []}
+for (section, button), value in zip([("control","minus"),("control","equal"),("main","leftbrace"),("main","rightbrace"),("main","tab"),("main","space"),("control","z"),("control+shift","z")], values):
+    sections[section].append(f"{button} = {value}")
+config = "[ids]\nk:08f2:6811\n" + "".join("\n[" + name + "]\n" + "\n".join(lines) + "\n" for name, lines in sections.items())
+target = Path("/etc/keyd/t605-studio.conf")
+target.parent.mkdir(mode=0o755, exist_ok=True)
+with tempfile.NamedTemporaryFile(mode="w", dir=target.parent, delete=False) as f:
+    f.write(config)
+    os.fchmod(f.fileno(), 0o644)
+os.replace(f.name, target)
+subprocess.run(["/usr/bin/systemctl", "enable", "--now", "keyd.service"], check=True)
+subprocess.run([KEYD, "reload"], check=True)

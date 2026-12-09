@@ -4,7 +4,7 @@ cd "$(dirname "$0")"
 prefix="$HOME/.local"
 apps="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
 python3 -c 'import tkinter' || { echo "Install Python 3 with Tk first." >&2; exit 1; }
-command -v gdbus >/dev/null || { echo "Install the GLib gdbus utility first." >&2; exit 1; }
+command -v pkexec >/dev/null || { echo "Install pkexec first." >&2; exit 1; }
 install -Dm755 usr/bin/t605-studio "$prefix/bin/t605-studio"
 install -Dm644 usr/share/t605-studio/fr.json "$prefix/share/t605-studio/fr.json"
 install -Dm644 LICENSE "$prefix/share/doc/t605-studio/LICENSE"
