@@ -1,7 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Studio T605
-Comment=Configurer les boutons de la tablette et du stylet T605
+Comment=Configure T605 tablet and pen shortcuts
+Comment[fr]=Configurer les boutons de la tablette et du stylet T605
 Exec=t605-studio
 Icon=input-tablet
 Terminal=false

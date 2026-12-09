@@ -1,31 +1,25 @@
 # Studio T605
 
-Application graphique en français pour configurer les six boutons de la tablette SZ PENG YI T605 et les deux boutons du stylet sous Linux. Elle utilise Python, Tk et le service D-Bus d’Input Remapper 2.x.
+[Documentation en français](README.fr.md)
 
-## Installation
+Configure the six tablet buttons and two pen buttons on the SZ PENG YI T605 USB drawing tablet. Studio T605 uses Input Remapper 2.x and includes shortcuts for drawing, zoom and video playback.
 
-Téléchargez le paquet depuis les [versions publiées](https://github.com/octaveelol/t605-studio/releases), puis lancez depuis le dossier de téléchargement :
+## Install on Debian or Ubuntu
 
-```sh
-sudo apt install ./t605-studio_1.0.0_all.deb
-```
-
-Branchez la T605 et ouvrez **Studio T605** depuis le menu des applications. Choisissez une action ou saisissez un raccourci comme `Control_L + s`, puis cliquez sur **Appliquer à la tablette**. Le profil créé s’appelle **Studio T605**. La case de chargement automatique permet de le réactiver à la prochaine connexion.
-
-## Compilation du paquet
-
-Depuis la racine du dépôt, sur un système équipé de dpkg-deb :
+Download the Debian package from [Releases](https://github.com/octaveelol/t605-studio/releases/latest), then run this command from your downloads folder:
 
 ```sh
-make deb
+sudo apt install ./t605-studio_1.1.0_all.deb
 ```
 
-Le paquet est créé dans `dist/`. Pour lancer directement les sources avec les dépendances installées, exécutez `./usr/bin/t605-studio`.
+Connect the tablet and open **Studio T605** from your application menu. Select an action or type a shortcut such as `Control_L + s`, then click **Apply to tablet**. Enable automatic activation to reload the profile when the tablet connects.
 
-## Compatibilité
+## Language
 
-Le lancement de l’interface a été vérifié sur Ubuntu avec KDE et une T605 USB. Les touches d’entrée correspondent aux boutons observés sur cette tablette. Le paquet nécessite Python 3, Tk, gdbus et Input Remapper 2.x avec son service système. Les autres modèles, distributions et dispositions de clavier peuvent nécessiter des adaptations.
+The interface follows your system language on first launch. French locales use French, and other locales use English. To override this, choose English or Français at the bottom of the window and reopen the app. Existing shortcuts and profiles work in either language.
 
-## Licence
+## Build or run from source
 
-Le code de Studio T605 est distribué sous [licence MIT](LICENSE). Input Remapper est une dépendance externe.
+Run `make deb` with dpkg-deb installed. The package is written to `dist/`. To run directly from a checkout, use `./usr/bin/t605-studio`. Runtime dependencies are Python 3, Tk, gdbus and the Input Remapper 2.x system service.
+
+The mappings target the USB T605 used on Ubuntu with KDE. Other devices and distributions have not been verified. See the [MIT license](LICENSE).

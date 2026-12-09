@@ -13,16 +13,31 @@ ROOT = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home()/".config")/"input-r
 DIR = ROOT/"presets"/DEVICE
 PROFILE = "Studio T605"
 CONFIG = ROOT/"config.json"
+PREFERENCE = ROOT.parent/"t605-studio"/"language.json"
+system_language = next((os.environ[k] for k in ("LANGUAGE","LC_ALL","LC_MESSAGES","LANG") if os.environ.get(k)), "en")
+language = "fr" if system_language.lower().startswith("fr") else "en"
+if PREFERENCE.exists():
+    try:
+        language = json.loads(PREFERENCE.read_text())
+    except (ValueError, OSError):
+        pass
+catalog = {}
+if language == "fr":
+    catalog = json.loads((Path(__file__).resolve().parents[1]/"share/t605-studio/fr.json").read_text())
+
+def tr(message):
+    return catalog.get(message, message)
+
 BUTTONS = [
-    ("Haut gauche", (29, 12), "Dézoomer"), ("Haut droit", (29, 13), "Zoomer"),
-    ("Milieu gauche", (26,), "Quitter le plein écran"), ("Milieu droit", (27,), "Plein écran"),
-    ("Bas gauche", (15,), "Reculer"), ("Bas droit", (57,), "Avancer"),
-    ("Bouton Annuler", (29, 44), "Annuler"), ("Bouton du bas", (29, 42, 44), "Zéro"),
+    (tr('Top left'), (29, 12), tr('Zoom out')), (tr('Top right'), (29, 13), tr('Zoom in')),
+    (tr('Middle left'), (26,), tr('Exit fullscreen')), (tr('Middle right'), (27,), tr('Fullscreen')),
+    (tr('Bottom left'), (15,), tr('Seek backward')), (tr('Bottom right'), (57,), tr('Seek forward')),
+    (tr('Undo button'), (29, 44), tr('Undo')), (tr('Lower button'), (29, 42, 44), tr('Zero')),
 ]
-ACTIONS = {"Dézoomer":"Control_L + KP_Subtract", "Zoomer":"Control_L + KP_Add",
-           "Quitter le plein écran":"Escape", "Plein écran":"f", "Reculer":"Left",
-           "Avancer":"Right", "Annuler":"Control_L + z", "Zéro":"KEY_KP0",
-           "Lecture / pause":"space", "Copier":"Control_L + c", "Coller":"Control_L + v"}
+ACTIONS = {tr('Zoom out'):"Control_L + KP_Subtract", tr('Zoom in'):"Control_L + KP_Add",
+           tr('Exit fullscreen'):"Escape", tr('Fullscreen'):"f", tr('Seek backward'):"Left",
+           tr('Seek forward'):"Right", tr('Undo'):"Control_L + z", tr('Zero'):"KEY_KP0",
+           tr('Play / pause'):"space", tr('Copy'):"Control_L + c", tr('Paste'):"Control_L + v"}
 BUS = "inputremapper.Control"
 
 def read(path, fallback):
@@ -48,7 +63,7 @@ def signature(rule):
 
 def action(rule, default):
     if rule.get("output_code")==82:
-        return "Zéro"
+        return tr('Zero')
     value = rule.get("output_symbol")
     return next((k for k,v in ACTIONS.items() if v==value), value or default)
 
@@ -64,12 +79,12 @@ def main():
     rules = read(source, [])
     initial = {signature(r): r for r in rules}
     ttk.Label(frame,text="Studio T605",font=("Sans",21,"bold")).grid(row=0,columnspan=2,sticky="w")
-    ttk.Label(frame,text="Choisis une action ou saisis un raccourci, par exemple Control_L + s.").grid(row=1,columnspan=2,sticky="w",pady=(4,12))
+    ttk.Label(frame,text=tr('Choose an action or enter a shortcut, such as Control_L + s.')).grid(row=1,columnspan=2,sticky="w",pady=(4,12))
     fields = {}
     originals = {}
     for idx,(label,keys,default) in enumerate(BUTTONS):
         if idx in (0,6):
-            ttk.Label(frame,text="TABLETTE" if idx==0 else "STYLET",font=("Sans",10,"bold")).grid(row=2 if idx==0 else 6,columnspan=2,sticky="w",pady=(10,2))
+            ttk.Label(frame,text=tr('TABLET') if idx==0 else tr('PEN'),font=("Sans",10,"bold")).grid(row=2 if idx==0 else 6,columnspan=2,sticky="w",pady=(10,2))
         box = ttk.LabelFrame(frame,text=label,padding=7)
         box.grid(row=3+idx//2+(idx>=6),column=idx%2,sticky="ew",padx=3,pady=3)
         field = ttk.Combobox(box,values=list(ACTIONS),width=30)
@@ -78,22 +93,22 @@ def main():
         field.pack(fill="x")
         fields[keys]=field
     auto=tk.BooleanVar(value=True)
-    ttk.Checkbutton(frame,text="Activer à chaque connexion de la tablette",variable=auto).grid(row=8,columnspan=2,sticky="w",pady=8)
-    status=tk.StringVar(value="Profil chargé : "+(source.stem if source.exists() else "réglages par défaut"))
+    ttk.Checkbutton(frame,text=tr('Activate whenever the tablet connects'),variable=auto).grid(row=8,columnspan=2,sticky="w",pady=8)
+    status=tk.StringVar(value=tr('Loaded profile: ')+(source.stem if source.exists() else tr('default settings')))
     def apply():
         output=[]
         try:
             for keys,field in sorted(fields.items(),key=lambda item:-len(item[0])):
                 value=field.get().strip()
                 if not value:
-                    raise ValueError("Choisis un raccourci pour chaque bouton.")
+                    raise ValueError(tr('Choose a shortcut for every button.'))
                 if value==originals[keys] and keys in initial:
                     output.append(initial[keys])
                     continue
                 symbol=ACTIONS.get(value,value)
                 import re
                 if not re.fullmatch(r"[A-Za-z0-9_]+(?: *\+ *[A-Za-z0-9_]+)*",symbol):
-                    raise ValueError("Utilise des noms de touches séparés par +.")
+                    raise ValueError(tr('Enter key names separated by +.'))
                 output.append(dict(input_combination=[dict(type=1,code=k) for k in keys],
                                    target_uinput="keyboard",output_symbol=symbol))
             output.extend(r for r in rules if signature(r) not in fields)
@@ -101,13 +116,13 @@ def main():
             write(DIR/(PROFILE+".json"),output)
             service("set_config_dir",str(ROOT))
             if "true" not in service("start_injecting",DEVICE,PROFILE):
-                raise RuntimeError("Branche la T605 puis vérifie le service Input Remapper.")
+                raise RuntimeError(tr('Connect the T605 and check the Input Remapper service.'))
             for _ in range(12):
                 if "'RUNNING'" in service("get_state",DEVICE):
                     break
                 time.sleep(.15)
             else:
-                raise RuntimeError("Le service n’a pas activé le profil. Vérifie les noms de touches.")
+                raise RuntimeError(tr('The service could not activate the profile. Check the key names.'))
             entries=settings.setdefault("autoload",{})
             if auto.get():
                 entries[DEVICE]=PROFILE
@@ -115,12 +130,18 @@ def main():
                 entries.pop(DEVICE,None)
             write(CONFIG,settings)
             service("set_config_dir",str(ROOT))
-            status.set("Profil actif sur la T605.")
+            status.set(tr('Profile active on the T605.'))
         except Exception as exc:
-            status.set("Vérifie la configuration.")
+            status.set(tr('Check your configuration.'))
             messagebox.showerror("Studio T605",str(exc),parent=window)
     ttk.Label(frame,textvariable=status).grid(row=9,column=0,sticky="w")
-    ttk.Button(frame,text="Appliquer à la tablette",command=apply).grid(row=9,column=1,sticky="e")
+    ttk.Button(frame,text=tr('Apply to tablet'),command=apply).grid(row=9,column=1,sticky="e")
+    ttk.Label(frame,text=tr("Language on next launch")).grid(row=10,column=0,sticky="w",pady=(12,0))
+    languages = {"English":"en", "Français":"fr"}
+    selector = ttk.Combobox(frame,values=list(languages),state="readonly",width=14)
+    selector.set("Français" if language=="fr" else "English")
+    selector.grid(row=10,column=1,sticky="e",pady=(12,0))
+    selector.bind("<<ComboboxSelected>>",lambda event: write(PREFERENCE,languages[selector.get()]))
     window.mainloop()
 
 if __name__=="__main__":
